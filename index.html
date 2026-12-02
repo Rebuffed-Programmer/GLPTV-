@@ -1519,8 +1519,61 @@ function openLiveChannelTV(channel) {
 }
 
 /* ==========================================================================
+   /* ==========================================================================
    5. HERO SHOWCASE & ROLETA 4 SLOTS (CATÁLOGO / LOJA / ANUNCIE / PARCEIRO)
    ========================================================================== */
+let scriptsAdTvCarregados = false;
+
+function sincronizarAnuncioAbaTv(exibirNaAba) {
+  const hero = document.getElementById('hero');
+  const heroContent = document.getElementById('heroContent');
+  if (!hero || !heroContent) return;
+
+  let slotAnuncio = document.getElementById('tv-aba-anuncio-box');
+  if (!slotAnuncio) {
+    slotAnuncio = document.createElement('div');
+    slotAnuncio.id = 'tv-aba-anuncio-box';
+    slotAnuncio.style.cssText = 'margin-top: 12px; padding: 10px 14px; border-radius: 12px; background: rgba(18, 21, 23, 0.88); border: 1px solid rgba(255, 255, 255, 0.14); max-width: 560px; display: none;';
+    slotAnuncio.innerHTML = `
+      <div style="font-size: 11px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: #9aa0a6; margin-bottom: 6px;">Patrocinado</div>
+      <div id="container-3e2880f7981a86aaf28b11c47b965045"></div>
+      <div id="tv-aba-anuncio-scripts"></div>
+    `;
+    heroContent.appendChild(slotAnuncio);
+  }
+
+  const params = new URLSearchParams(window.location.search);
+  const isAndroidApp = params.get('app') === 'android' || /PlusAppAndroid/i.test(navigator.userAgent);
+
+  if (isAndroidApp || !exibirNaAba) {
+    slotAnuncio.style.display = 'none';
+    hero.style.height = '';
+    return;
+  }
+
+  hero.style.height = '60vh';
+  slotAnuncio.style.display = 'block';
+
+  if (!scriptsAdTvCarregados) {
+    scriptsAdTvCarregados = true;
+    const alvoScripts = document.getElementById('tv-aba-anuncio-scripts');
+    if (!alvoScripts) return;
+
+    const sBanner = document.createElement('script');
+    sBanner.async = true;
+    sBanner.fetchPriority = 'high';
+    sBanner.setAttribute('data-cfasync', 'false');
+    sBanner.src = 'https://bancadeltempoidea.org/21/3e2880f7981a86aaf28b11c47b965045';
+
+    const sTag = document.createElement('script');
+    sTag.setAttribute('data-cfasync', 'false');
+    sTag.src = 'https://aarems.org/1/b9b68319b769547b0c7f803fac9b47a6';
+
+    alvoScripts.appendChild(sBanner);
+    alvoScripts.appendChild(sTag);
+  }
+}
+
 function updateHeroListButton() {
   const btn = document.getElementById('heroListBtn');
   if (!currentHeroMovie) {
@@ -1551,7 +1604,7 @@ function initRoletaHero() {
   const filmeGratis = listaGratis[Math.floor(Math.random() * listaGratis.length)];
   const filmeCompra = filmesLoja[Math.floor(Math.random() * filmesLoja.length)] || catalog[0];
   const precoTexto = 'R$ ' + Number(filmeCompra.precoSessao || 19.99).toFixed(2).replace('.', ',');
-  const parceiro = storeParceiros[Math.floor(Math.random() * storeParceiros.length)];
+  const parceiro = storeParceiros[0] || storeParceiros[Math.floor(Math.random() * storeParceiros.length)];
 
   const slots = [
     {
@@ -1563,7 +1616,8 @@ function initRoletaHero() {
       textoBotao: "Assistir Agora",
       icone: "fas fa-play",
       tipo: "filme",
-      filme: filmeGratis
+      filme: filmeGratis,
+      abaAnuncio: false
     },
     {
       tag: `LOJA DIGITAL • ${precoTexto}`,
@@ -1575,7 +1629,8 @@ function initRoletaHero() {
       icone: "fas fa-shopping-bag",
       tipo: "compra",
       item: filmeCompra,
-      price: filmeCompra.precoSessao || 19.99
+      price: filmeCompra.precoSessao || 19.99,
+      abaAnuncio: false
     },
     {
       tag: "ESPAÇO DISPONÍVEL",
@@ -1586,7 +1641,8 @@ function initRoletaHero() {
       textoBotao: "Anunciar Aqui",
       icone: "fab fa-whatsapp",
       tipo: "link",
-      url: "https://wa.me/5551999999999?text=Olá!%20Quero%20anunciar%20na%20roleta%20do%20Plus%2B"
+      url: "https://wa.me/5551999999999?text=Olá!%20Quero%20anunciar%20na%20roleta%20do%20Plus%2B",
+      abaAnuncio: false
     },
     {
       tag: "PATROCINADOR OFICIAL",
@@ -1597,7 +1653,8 @@ function initRoletaHero() {
       textoBotao: parceiro.textoBotao,
       icone: parceiro.icone,
       tipo: "link",
-      url: parceiro.url
+      url: parceiro.url,
+      abaAnuncio: true
     }
   ];
 
@@ -1606,7 +1663,10 @@ function initRoletaHero() {
   slots.forEach((_, idx) => {
     const d = document.createElement('button');
     d.className = 'roleta-dot tv-focusable';
-    d.onclick = () => applySlot(idx);
+    d.onclick = () => {
+      applySlot(idx);
+      resetRoletaTimer();
+    };
     dotsContainer.appendChild(d);
   });
 
@@ -1634,6 +1694,7 @@ function initRoletaHero() {
       playBtn.onclick = () => window.open(s.url, '_blank');
     }
     updateHeroListButton();
+    sincizarAnuncioAbaTv(Boolean(s.abaAnuncio));
 
     dotsContainer.querySelectorAll('.roleta-dot').forEach((dot, i) => {
       dot.style.background = i === roletaIndex ? '#48c948' : 'rgba(255,255,255,0.35)';
@@ -1659,7 +1720,6 @@ function initRoletaHero() {
   applySlot(0);
   resetRoletaTimer();
 }
-
 /* ==========================================================================
    6. CONSTRUÇÃO DO CATÁLOGO TV (FILEIRAS, CATEGORIAS, AO VIVO, LOJA, YOUTUBE)
    ========================================================================== */
