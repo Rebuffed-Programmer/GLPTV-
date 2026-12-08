@@ -2676,5 +2676,103 @@ window.onload = () => {
     }
 })();
 </script>
+ <!-- =====================================================================
+     CORREÇÃO DE INICIALIZAÇÃO, ROLETA E CATÁLOGO TV/PC (COLAR ANTES DE </body>)
+     ===================================================================== -->
+<script>
+(function () {
+  'use strict';
+
+  // 1. Corrige o erro de digitação na chamada da roleta (sincizarAnuncioAbaTv -> sincronizarAnuncioAbaTv)
+  if (typeof window.sincronizarAnuncioAbaTv === 'function' && typeof window.sincizarAnuncioAbaTv !== 'function') {
+    window.sincizarAnuncioAbaTv = window.sincronizarAnuncioAbaTv;
+  }
+
+  // 2. Corrige dados duplicados/quebrados no movieData antes de montar o catálogo
+  if (typeof movieData !== 'undefined' && Array.isArray(movieData)) {
+    const idsVistos = new Set();
+    let proximoId = 200;
+
+    movieData.forEach(function (filme) {
+      // Evita ID duplicado (ex: Buster Three Ages compartilhando id: 2)
+      if (idsVistos.has(filme.id)) {
+        filme.id = proximoId++;
+      }
+      idsVistos.add(filme.id);
+
+      // Corrige URL duplicada colada em Tempos Modernos (id: 72)
+      if (filme.videoUrl && filme.videoUrl.indexOf('/previewhttps://') !== -1) {
+        filme.videoUrl = 'https://drive.google.com/file/d/1GZZ9MpBvcBvmp5VTeQNmLuITi4e_nax1/preview';
+      }
+    });
+  }
+
+  // 3. Sincroniza as chaves de Modo Kids para evitar que o observer oculte a Home indevidamente
+  function sincronizarFlagsKids() {
+    var ativo = localStorage.getItem('GL_KIDS_MODE') === 'true';
+    localStorage.setItem('glplus_kids_mode', String(ativo));
+    localStorage.setItem('kids_mode', String(ativo));
+    document.body.classList.toggle('kids-mode', ativo);
+  }
+
+  // 4. Garante que a Home e o catálogo carreguem imediatamente junto com a intro
+  function forcarInicioCatalogoTV() {
+    sincronizarFlagsKids();
+
+    var homeBtn = document.querySelector('.tv-nav-btn[data-nav="home"]');
+    if (homeBtn) {
+      document.querySelectorAll('.tv-nav-btn').forEach(function (btn) {
+        btn.classList.remove('active');
+      });
+      homeBtn.classList.add('active');
+    }
+
+    var hero = document.getElementById('hero');
+    var catalog = document.getElementById('catalog');
+    if (hero) hero.style.display = 'flex';
+    if (catalog) {
+      catalog.style.display = 'block';
+      catalog.classList.remove('full-height');
+    }
+
+    if (typeof window.updateAccountUI === 'function') window.updateAccountUI();
+    if (typeof window.initRoletaHero === 'function') window.initRoletaHero();
+    if (typeof window.buildCatalogTV === 'function') window.buildCatalogTV('home');
+
+    // Reexibe seções que algum observer tenha ocultado fora do Modo Kids
+    if (localStorage.getItem('GL_KIDS_MODE') !== 'true' && catalog) {
+      catalog.querySelectorAll('.section, .row').forEach(function (el) {
+        el.style.display = '';
+      });
+    }
+
+    // Se a intro já terminou ou não existe, coloca o foco no botão principal
+    if (!document.getElementById('plus-hulu-intro')) {
+      var playBtn = document.getElementById('playBtn');
+      if (playBtn) playBtn.focus();
+    }
+  }
+
+  // Mantém as flags Kids sincronizadas sempre que o botão Kids for clicado
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('.tv-nav-btn[data-nav="kids"]');
+    if (btn) {
+      setTimeout(sincronizarFlagsKids, 0);
+    }
+  });
+
+  // Garante o foco no Play assim que a intro terminar
+  window.addEventListener('plusIntroFinished', function () {
+    var playBtn = document.getElementById('playBtn');
+    if (playBtn) playBtn.focus();
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', forcarInicioCatalogoTV);
+  } else {
+    forcarInicioCatalogoTV();
+  }
+})();
+</script>
 </body>
 </html>
